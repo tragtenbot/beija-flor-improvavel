@@ -35,7 +35,7 @@ h1{font-size:clamp(28px,6vw,44px);margin-bottom:14px}
 <div class="top"><section aria-label="Imagem atual">
 <canvas id="art" class="round" width="1200" height="1200" tabindex="0" role="img" aria-label="Beija-flor gerado. Arraste para os lados ou use as setas para navegar"></canvas>
 <div class="cap"><canvas id="mini" width="156" height="156" aria-hidden="true"></canvas><div><div id="nome"></div><div id="de">Arraste a imagem para os lados para transformá-la</div></div></div>
-<div class="acts"><button class="go" id="tudo">Sortear tudo</button><button class="go" id="nav" aria-pressed="false">Navegar sozinho</button><button id="baixar">Baixar imagem</button><button id="guardar">Guardar</button><button id="volta" disabled>Desfazer</button><button id="forma">Ver quadrada</button></div>
+<div class="acts"><button class="go" id="tudo">Sortear tudo</button><button class="go" id="nav" aria-pressed="false">Navegar sozinho</button><button id="baixar">Baixar imagem</button><button id="guardar">Guardar</button><button id="volta" disabled>Desfazer</button><button id="forma">Ver quadrada</button><button id="exportar">Exportar beija-flor</button><button id="importar">Abrir beija-flor</button><input id="sess" type="file" accept="application/json,.json" hidden></div>
 </section>
 <section>
 <style>
@@ -347,6 +347,10 @@ const refresh=()=>{fotos();show();all();favRow()};
 $('arq').onchange=async e=>{stop();const fs=[...e.target.files];let bad=0,out=0;$('fmsg').textContent='Lendo as fotos…';
  for(const f of fs){if(photos.length>=8){out++;continue}const u=URL.createObjectURL(f);try{const im=await load(u),k=Math.min(1,800/Math.max(im.width,im.height)),v=mk();v.width=Math.round(im.width*k);v.height=Math.round(im.height*k);v.getContext('2d').drawImage(im,0,0,v.width,v.height);await addPh(v.toDataURL('image/jpeg',.82))}catch{bad++}URL.revokeObjectURL(u)}
  e.target.value='';$('fmsg').textContent=[bad?bad+' arquivo(s) não puderam ser lidos.':'',out?'O limite é de 8 fotos.':''].join(' ').trim();refresh()};
+const sessionData=()=>({format:'beija-flor-improvavel-session',version:1,createdAt:new Date().toISOString(),S:clone(S),locks:{...locks},photos:photos.map(p=>p.u)});
+$('exportar').onclick=()=>{const b=new Blob([JSON.stringify(sessionData(),null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='beija-flor-sessao.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('importar').onclick=()=>$('sess').click();
+$('sess').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.format!=='beija-flor-improvavel-session'||!okS(o.S))throw Error('arquivo de sessão inválido');const refs=Array.isArray(o.photos)?o.photos.filter(u=>typeof u==='string'&&/^data:image\/jpeg/.test(u)).slice(0,8):[];stop();S=clone(o.S);locks=o.locks||{};hist=[];photos=[];for(const u of refs)await addPh(u);refresh();$('fmsg').textContent='Sessão aberta.'}catch(err){$('fmsg').textContent='Não foi possível abrir essa sessão.'}e.target.value=''};
 let dl=null;Promise.resolve(window.claude?.use?.('downloads')).then(d=>dl=d).catch(()=>{});
 function hold(b){$('dimg').src=URL.createObjectURL(b);$('dlg').showModal()}
 $('baixar').onclick=()=>{stop();art.toBlob(async b=>{if(!dl)return hold(b);try{await dl.save({filename:'beija-flor-'+seed()+'.png',data:b})}catch(e){if(!/declin|cancel|denied/i.test((e?.code||'')+(e?.name||'')+(e?.message||'')))hold(b)}},'image/png')};
